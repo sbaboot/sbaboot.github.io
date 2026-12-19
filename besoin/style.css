@@ -52,3 +52,4 @@ a{color:inherit}
 .carte .gestes button{flex:1;margin:0;min-height:48px;font-size:17px;padding:8px}
 details{margin-top:28px}
 summary{font-weight:700;cursor:pointer;min-height:44px}
+.alerte{max-width:488px;margin:0 auto 10px!important;color:var(--tomate);font-weight:600}
