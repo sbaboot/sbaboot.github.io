@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#dfe9ec">
+<meta name="apple-mobile-web-app-title" content="J'ai besoin">
+<title>J'ai besoin…</title>
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<style>
+:root{--porte:#dfe9ec;--encre:#1b2a3a;--doux:#506271;--note:#ffd95a;--tomate:#b8301b;--carte:#fff;--trait:#b9c9cf}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{color-scheme:light;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--porte);color:var(--encre);font:17px/1.45 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:calc(26px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
+h1,h2,p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--encre);outline-offset:2px}
+
+.note{position:relative;background:var(--note);padding:34px 22px 24px;min-height:168px;border-radius:3px 3px 22px 3px;box-shadow:0 10px 18px -10px #1b2a3a66}
+.note::before{content:"";position:absolute;top:-12px;left:50%;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--tomate);box-shadow:inset -3px -4px 0 #0002,0 3px 4px #0003}
+.note h1{font-size:27px;line-height:1.25;font-weight:700;text-wrap:balance;overflow-wrap:anywhere}
+.note p{margin-top:10px;font-size:18px;overflow-wrap:anywhere;white-space:pre-line}
+
+fieldset{border:0;padding:0;margin:28px 0 0;min-width:0}
+legend,.titre{display:block;padding:0;margin-bottom:10px;font-weight:700;font-size:18px}
+.choix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.choix button{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 12px;text-align:left;line-height:1.2;overflow-wrap:anywhere;background:var(--carte);border:2px solid transparent;border-radius:12px}
+.choix button span{font-size:22px}
+.choix button[aria-pressed=true]{border-color:var(--encre);background:var(--note);font-weight:700}
+.choix.une{grid-template-columns:1fr}
+textarea,input{width:100%;padding:13px;background:var(--carte);border:2px solid var(--trait);border-radius:12px}
+textarea{min-height:92px;resize:vertical}
+
+.barre{position:fixed;inset:auto 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--porte);border-top:1px solid var(--trait)}
+.plein{display:block;width:100%;max-width:488px;margin:0 auto;min-height:56px;padding:13px 16px;border:0;border-radius:14px;background:var(--encre);color:#fff;font-weight:700;font-size:18px;text-align:center;text-decoration:none}
+.plein:disabled{background:#a9b9c0;color:var(--encre);cursor:default}
+.clair{background:var(--carte);color:var(--encre);border:2px solid var(--encre);margin-bottom:8px}
+.alerte{max-width:488px;margin:0 auto 10px;color:var(--tomate);font-weight:600}
+
+.etape{margin-top:20px;padding:20px 18px;background:var(--carte);border-radius:14px}
+.etape h2{font-size:19px;margin-bottom:8px}
+.etape p,.etape ol{margin:0 0 12px}
+.etape ol{padding-left:22px}
+.etape li{margin-bottom:6px}
+.etape label{display:block;font-weight:600;margin:14px 0 6px}
+.etape .plein{margin-top:16px}
+.petit{font-size:15px;color:var(--doux)}
+.etat{margin:12px 0 0!important;font-weight:600}
+a{color:inherit}
+</style>
+</head>
+<body>
+
+<main id="page" hidden>
+  <div class="note" aria-live="polite">
+    <h1 id="phrase">J'ai besoin…</h1>
+    <p id="suite"></p>
+  </div>
+
+  <div id="formulaire">
+    <fieldset><legend>J'ai besoin…</legend><div class="choix" id="besoin"></div></fieldset>
+    <fieldset><legend>C'est pour…</legend><div class="choix" id="quand"></div></fieldset>
+    <fieldset><legend>Et toi, j'aimerais…</legend><div class="choix une" id="attente"></div></fieldset>
+    <fieldset>
+      <label class="titre" for="detail">Un détail à ajouter ?</label>
+      <textarea id="detail" maxlength="1500" placeholder="Du lait, des œufs et du pain"></textarea>
+    </fieldset>
+  </div>
+
+  <div class="barre">
+    <p class="alerte" id="alerte" role="alert" hidden></p>
+    <a class="plein clair" id="texto" hidden>Envoyer aussi par texto</a>
+    <button class="plein" id="envoyer" type="button"></button>
+  </div>
+</main>
+
+<main id="incomplet" hidden>
+  <div class="note">
+    <h1>Il manque un bout du lien.</h1>
+    <p>Ouvre le lien complet que tu as reçu, il contient l'adresse où envoyer ton message.</p>
+  </div>
+  <p class="petit" style="margin-top:24px">C'est toi qui installes le site ? <a href="#reglages">Ouvrir les réglages</a></p>
+</main>
+
+<main id="reglages" hidden>
+  <div class="note">
+    <h1>Réglages</h1>
+    <p>Relie ton courriel, puis envoie-lui son lien personnel.</p>
+  </div>
+
+  <section class="etape">
+    <h2>1. Obtiens ta clé</h2>
+    <p>Sur <a href="https://web3forms.com/" target="_blank" rel="noopener">web3forms.com</a>, entre ton courriel. Tu y reçois une clé gratuite, qui permet au site de t'écrire.</p>
+  </section>
+
+  <section class="etape">
+    <h2>2. Remplis et teste</h2>
+    <label for="cle">Clé reçue par courriel</label>
+    <input id="cle" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="prenom">Son prénom (facultatif)</label>
+    <input id="prenom" maxlength="40" autocomplete="off">
+    <label for="numero">Ton cellulaire, pour les textos (facultatif)</label>
+    <input id="numero" type="tel" autocomplete="off" placeholder="+1 514 555 0123">
+    <button class="plein" id="tester" type="button">Envoyer un test et créer le lien</button>
+    <p class="etat" id="etat" role="status"></p>
+  </section>
+
+  <section class="etape" id="resultat" hidden>
+    <h2>3. Envoie-lui son lien</h2>
+    <p>Garde-le entre vous : il permet de t'écrire. Elle l'ouvre, puis l'ajoute à son écran d'accueil.</p>
+    <label for="lien">Lien personnel</label>
+    <input id="lien" readonly>
+    <button class="plein" id="partager" type="button">Partager le lien</button>
+    <p class="etat" id="etatLien" role="status"></p>
+  </section>
+</main>
+
+<script>
+// ---- Les choix : modifie les textes ici. [icône, bouton, suite de la phrase]
+const CHOIX = {
+  besoin: [
+    ['🛒', 'Des courses', 'que tu fasses des courses'],
+    ['🧺', 'Aide à la maison', "d'un coup de main à la maison"],
+    ['🧸', 'Les enfants', "d'aide avec les enfants"],
+    ['📞', 'Appelle-moi', "que tu m'appelles"],
+    ['💬', 'Parler', 'de parler'],
+    ['🤗', 'Un câlin', "d'un câlin"],
+    ['🛁', 'Une pause', "d'un moment pour moi"],
+    ['✏️', 'Autre chose', 'de quelque chose'],
+  ],
+  quand: [
+    ['🔴', 'Maintenant', 'tout de suite'],
+    ['☀️', "Aujourd'hui", "aujourd'hui"],
+    ['📅', 'Cette semaine', 'cette semaine'],
+    ['🐢', 'Pas pressé', 'quand tu pourras'],
+  ],
+  attente: [
+    ['💪', "Que tu t'en occupes", "que tu t'en occupes"],
+    ['🤝', "Qu'on le fasse ensemble", "qu'on le fasse ensemble"],
+    ['👂', "Que tu m'écoutes, sans chercher de solution", "que tu m'écoutes, sans chercher de solution"],
+    ['💡', 'Que tu me donnes ton avis', 'que tu me donnes ton avis'],
+  ],
+};
+
+const $ = id => document.getElementById(id);
+const choisi = {};
+let envoye = false, occupe = false, config = null;
+
+// ---- Configuration : dans le lien, après le #. Jamais dans le code du site.
+// k = clé Web3Forms, n = son prénom, s = numéro pour les textos
+const coder = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const decoder = s => {
+  const c = JSON.parse(new TextDecoder().decode(
+    Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0))));
+  if (!c.k) throw new Error('lien incomplet');
+  return c;
+};
+function lireConfig() {
+  const h = location.hash.slice(1);
+  try { const c = decoder(h); try { localStorage.besoin = h; } catch {} return c; } catch {}
+  try { return decoder(localStorage.besoin); } catch {}
+  return null;
+}
+
+async function courriel(c, sujet, texte) {
+  const r = await fetch('https://api.web3forms.com/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ access_key: c.k, subject: sujet, from_name: c.n || "J'ai besoin", message: texte }),
+    signal: AbortSignal.timeout(20000),
+  });
+  const j = await r.json();
+  if (!j.success) throw Object.assign(new Error(j.message || j.body?.message || 'erreur'), { refus: true });
+}
+
+// ---- Page principale
+const detail = () => $('detail').value.trim();
+const phrase = () => choisi.besoin
+  ? `J'ai besoin ${choisi.besoin[2]}${choisi.quand ? ', ' + choisi.quand[2] : ''}.` : "J'ai besoin…";
+const suite = () => [choisi.attente && `J'aimerais ${choisi.attente[2]}.`, detail()].filter(Boolean).join('\n');
+// Sans besoin choisi, le détail sert de message.
+const corps = () => [choisi.besoin ? phrase() : choisi.quand && `C'est pour : ${choisi.quand[1].toLowerCase()}.`, suite()].filter(Boolean).join('\n');
+const sujet = () => `${choisi.quand === CHOIX.quand[0] ? '🔴 MAINTENANT : ' : ''}${choisi.besoin ? choisi.besoin[0] + ' ' + phrase() : '✏️ ' + detail().replace(/\s+/g, ' ').slice(0, 80)}`;
+
+function afficher() {
+  const pret = !!(choisi.besoin || detail());
+  $('phrase').textContent = envoye ? "C'est envoyé." : phrase();
+  $('suite').textContent = envoye ? corps() : suite();
+  $('formulaire').hidden = envoye;
+  $('envoyer').disabled = occupe || (!envoye && !pret);
+  $('envoyer').textContent = envoye ? 'Écrire un autre mot' : occupe ? 'Envoi…' : pret ? 'Envoyer' : 'Choisis un besoin';
+  const texto = config?.s && pret && (envoye || !$('alerte').hidden);
+  $('texto').hidden = !texto;
+  $('texto').textContent = envoye ? 'Envoyer aussi par texto' : 'Envoyer par texto';
+  if (texto) $('texto').href = `sms:${config.s}?&body=${encodeURIComponent(corps())}`;
+  document.querySelectorAll('[data-g]').forEach(b =>
+    b.setAttribute('aria-pressed', choisi[b.dataset.g] === CHOIX[b.dataset.g][b.dataset.i]));
+}
+for (const g in CHOIX) CHOIX[g].forEach(([icone, texte], i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.g = g; b.dataset.i = i;
+  const s = document.createElement('span'); s.textContent = icone; s.setAttribute('aria-hidden', 'true');
+  b.append(s, texte);
+  b.onclick = () => { if (occupe) return; choisi[g] = choisi[g] === CHOIX[g][i] ? null : CHOIX[g][i]; afficher(); };
+  $(g).append(b);
+});
+$('detail').oninput = afficher;
+
+$('envoyer').onclick = async () => {
+  $('alerte').hidden = true;
+  if (envoye) {
+    envoye = false; $('detail').value = '';
+    for (const g in choisi) choisi[g] = null;
+    afficher(); scrollTo(0, 0); return;
+  }
+  occupe = true; $('detail').readOnly = true; afficher();
+  try {
+    await courriel(config, sujet(), corps());
+    envoye = true; scrollTo(0, 0);
+  } catch (e) {
+    $('alerte').textContent = e.refus
+      ? "Le message n'est pas parti : l'envoi a été refusé."
+      : "Le message n'est peut-être pas parti. Vérifie ta connexion et réessaie.";
+    $('alerte').hidden = false;
+  }
+  occupe = false; $('detail').readOnly = false; afficher();
+};
+
+// ---- Réglages
+$('tester').onclick = async () => {
+  const etat = $('etat'), c = { k: $('cle').value.trim() };
+  const n = $('prenom').value.trim(), brut = $('numero').value.trim();
+  $('resultat').hidden = true;
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(c.k)) {
+    etat.textContent = 'Cette clé semble incomplète. Recopie-la en entier depuis le courriel.'; return;
+  }
+  if (n) c.n = n;
+  if (brut) {
+    const s = '+' + brut.replace(/\D/g, '');
+    if (brut[0] !== '+' || s.length < 11) { etat.textContent = "Commence le numéro par l'indicatif du pays, par exemple +1."; return; }
+    c.s = s;
+  }
+  etat.textContent = 'Envoi du test…'; $('tester').disabled = true;
+  try {
+    await courriel(c, '✅ Le site est relié', 'Ses messages arriveront ici. Pense à activer les notifications pour cet expéditeur.');
+    etat.textContent = "Test envoyé. Vérifie qu'il est arrivé, aussi dans les indésirables, avant de partager le lien.";
+    $('lien').value = location.href.split('#')[0] + '#' + coder(c);
+    $('etatLien').textContent = ''; $('resultat').hidden = false;
+  } catch (e) {
+    etat.textContent = e.refus ? `Envoi refusé par Web3Forms : ${e.message}` : 'Web3Forms ne répond pas. Vérifie ta connexion et réessaie.';
+  }
+  $('tester').disabled = false;
+};
+$('partager').onclick = async () => {
+  const url = $('lien').value;
+  if (navigator.share) { try { await navigator.share({ url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); $('etatLien').textContent = 'Lien copié.'; }
+  catch { $('lien').select(); $('etatLien').textContent = 'Copie le lien sélectionné ci-dessus.'; }
+};
+
+function router() {
+  const r = location.hash === '#reglages';
+  config = r ? null : lireConfig();
+  $('reglages').hidden = !r; $('page').hidden = r || !config; $('incomplet').hidden = r || !!config;
+  afficher(); scrollTo(0, 0);
+}
+onhashchange = router; router();
+</script>
+</body>
+</html>
