@@ -40,7 +40,6 @@ textarea{min-height:92px;resize:vertical}
 .plein{display:block;width:100%;max-width:488px;margin:0 auto;min-height:56px;padding:13px 16px;border:0;border-radius:14px;background:var(--encre);color:#fff;font-weight:700;font-size:18px;text-align:center;text-decoration:none}
 .plein:disabled{background:#a9b9c0;color:var(--encre);cursor:default}
 .clair{background:var(--carte);color:var(--encre);border:2px solid var(--encre);margin-bottom:8px}
-.alerte{max-width:488px;margin:0 auto 10px;color:var(--tomate);font-weight:600}
 
 .etape{margin-top:20px;padding:20px 18px;background:var(--carte);border-radius:14px}
 .etape h2{font-size:19px;margin-bottom:8px}
@@ -73,8 +72,7 @@ a{color:inherit}
   </div>
 
   <div class="barre">
-    <p class="alerte" id="alerte" role="alert" hidden></p>
-    <a class="plein clair" id="texto" hidden>Envoyer aussi par texto</a>
+    <a class="plein clair" id="rouvrir" target="_blank" rel="noopener" hidden>Rouvrir WhatsApp</a>
     <button class="plein" id="envoyer" type="button"></button>
   </div>
 </main>
@@ -90,25 +88,28 @@ a{color:inherit}
 <main id="reglages" hidden>
   <div class="note">
     <h1>Réglages</h1>
-    <p>Relie ton courriel, puis envoie-lui son lien personnel.</p>
+    <p>Indique ton WhatsApp, puis envoie-lui son lien personnel.</p>
   </div>
 
   <section class="etape">
-    <h2>1. Obtiens ta clé</h2>
-    <p>Sur <a href="https://web3forms.com/" target="_blank" rel="noopener">web3forms.com</a>, entre ton courriel. Tu y reçois une clé gratuite, qui permet au site de t'écrire.</p>
+    <h2>1. Ton WhatsApp</h2>
+    <label for="numero">Ton numéro, avec l'indicatif du pays</label>
+    <input id="numero" type="tel" autocomplete="off" placeholder="+1 514 555 0123">
+    <label for="prenom">Son prénom (facultatif)</label>
+    <input id="prenom" maxlength="40" autocomplete="off">
   </section>
 
   <section class="etape">
-    <h2>2. Remplis et teste</h2>
+    <h2>2. Copie par courriel (facultatif)</h2>
+    <p>Elle part toute seule, même si le message WhatsApp n'est pas envoyé. Sur <a href="https://web3forms.com/" target="_blank" rel="noopener">web3forms.com</a>, entre ton courriel pour recevoir une clé gratuite.</p>
     <label for="cle">Clé reçue par courriel</label>
     <input id="cle" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <label for="prenom">Son prénom (facultatif)</label>
-    <input id="prenom" maxlength="40" autocomplete="off">
-    <label for="numero">Ton cellulaire, pour les textos (facultatif)</label>
-    <input id="numero" type="tel" autocomplete="off" placeholder="+1 514 555 0123">
-    <button class="plein" id="tester" type="button">Envoyer un test et créer le lien</button>
-    <p class="etat" id="etat" role="status"></p>
   </section>
+
+  <div class="etape">
+    <button class="plein" id="creer" type="button" style="margin-top:0">Créer son lien</button>
+    <p class="etat" id="etat" role="status" hidden></p>
+  </div>
 
   <section class="etape" id="resultat" hidden>
     <h2>3. Envoie-lui son lien</h2>
@@ -149,16 +150,16 @@ const CHOIX = {
 
 const $ = id => document.getElementById(id);
 const choisi = {};
-let envoye = false, occupe = false, config = null;
+let envoye = false, copie = '', config = null;
 
 // ---- Configuration : dans le lien, après le #. Jamais dans le code du site.
-// k = clé Web3Forms, n = son prénom, s = numéro pour les textos
+// w = numéro WhatsApp, n = son prénom, k = clé Web3Forms (copie par courriel)
 const coder = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))))
   .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const decoder = s => {
   const c = JSON.parse(new TextDecoder().decode(
     Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0))));
-  if (!c.k) throw new Error('lien incomplet');
+  if (!/^\d{10,15}$/.test(c.w)) throw new Error('lien incomplet');
   return c;
 };
 function lireConfig() {
@@ -170,7 +171,7 @@ function lireConfig() {
 
 async function courriel(c, sujet, texte) {
   const r = await fetch('https://api.web3forms.com/submit', {
-    method: 'POST',
+    method: 'POST', keepalive: true, // part même si WhatsApp passe devant
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ access_key: c.k, subject: sujet, from_name: c.n || "J'ai besoin", message: texte }),
     signal: AbortSignal.timeout(20000),
@@ -188,17 +189,17 @@ const suite = () => [choisi.attente && `J'aimerais ${choisi.attente[2]}.`, detai
 const corps = () => [choisi.besoin ? phrase() : choisi.quand && `C'est pour : ${choisi.quand[1].toLowerCase()}.`, suite()].filter(Boolean).join('\n');
 const sujet = () => `${choisi.quand === CHOIX.quand[0] ? '🔴 MAINTENANT : ' : ''}${choisi.besoin ? choisi.besoin[0] + ' ' + phrase() : '✏️ ' + detail().replace(/\s+/g, ' ').slice(0, 80)}`;
 
+const lienWhatsapp = () => `https://wa.me/${config.w}?text=${encodeURIComponent((choisi.quand === CHOIX.quand[0] ? '🔴 ' : '') + corps())}`;
+
 function afficher() {
   const pret = !!(choisi.besoin || detail());
-  $('phrase').textContent = envoye ? "C'est envoyé." : phrase();
-  $('suite').textContent = envoye ? corps() : suite();
+  $('phrase').textContent = envoye ? 'Appuie sur Envoyer dans WhatsApp.' : phrase();
+  $('suite').textContent = envoye ? `${corps()}${copie && '\n\n' + copie}` : suite();
   $('formulaire').hidden = envoye;
-  $('envoyer').disabled = occupe || (!envoye && !pret);
-  $('envoyer').textContent = envoye ? 'Écrire un autre mot' : occupe ? 'Envoi…' : pret ? 'Envoyer' : 'Choisis un besoin';
-  const texto = config?.s && pret && (envoye || !$('alerte').hidden);
-  $('texto').hidden = !texto;
-  $('texto').textContent = envoye ? 'Envoyer aussi par texto' : 'Envoyer par texto';
-  if (texto) $('texto').href = `sms:${config.s}?&body=${encodeURIComponent(corps())}`;
+  $('rouvrir').hidden = !envoye;
+  if (envoye) $('rouvrir').href = lienWhatsapp();
+  $('envoyer').disabled = !envoye && !pret;
+  $('envoyer').textContent = envoye ? 'Écrire un autre mot' : pret ? 'Envoyer par WhatsApp' : 'Choisis un besoin';
   document.querySelectorAll('[data-g]').forEach(b =>
     b.setAttribute('aria-pressed', choisi[b.dataset.g] === CHOIX[b.dataset.g][b.dataset.i]));
 }
@@ -207,55 +208,51 @@ for (const g in CHOIX) CHOIX[g].forEach(([icone, texte], i) => {
   b.type = 'button'; b.dataset.g = g; b.dataset.i = i;
   const s = document.createElement('span'); s.textContent = icone; s.setAttribute('aria-hidden', 'true');
   b.append(s, texte);
-  b.onclick = () => { if (occupe) return; choisi[g] = choisi[g] === CHOIX[g][i] ? null : CHOIX[g][i]; afficher(); };
+  b.onclick = () => { choisi[g] = choisi[g] === CHOIX[g][i] ? null : CHOIX[g][i]; afficher(); };
   $(g).append(b);
 });
 $('detail').oninput = afficher;
 
-$('envoyer').onclick = async () => {
-  $('alerte').hidden = true;
+let numeroEnvoi = 0;
+$('envoyer').onclick = () => {
+  const envoi = ++numeroEnvoi;
+  copie = '';
   if (envoye) {
     envoye = false; $('detail').value = '';
     for (const g in choisi) choisi[g] = null;
     afficher(); scrollTo(0, 0); return;
   }
-  occupe = true; $('detail').readOnly = true; afficher();
-  try {
-    await courriel(config, sujet(), corps());
-    envoye = true; scrollTo(0, 0);
-  } catch (e) {
-    $('alerte').textContent = e.refus
-      ? "Le message n'est pas parti : l'envoi a été refusé."
-      : "Le message n'est peut-être pas parti. Vérifie ta connexion et réessaie.";
-    $('alerte').hidden = false;
+  if (config.k) {
+    const noter = t => { if (envoi === numeroEnvoi) { copie = t; afficher(); } };
+    courriel(config, sujet(), corps()).then(
+      () => noter('Copie envoyée par courriel.'), () => noter("La copie par courriel n'a pas été confirmée."));
   }
-  occupe = false; $('detail').readOnly = false; afficher();
+  window.open(lienWhatsapp(), '_blank', 'noopener');
+  envoye = true; afficher(); scrollTo(0, 0);
 };
 
 // ---- Réglages
-$('tester').onclick = async () => {
-  const etat = $('etat'), c = { k: $('cle').value.trim() };
-  const n = $('prenom').value.trim(), brut = $('numero').value.trim();
+$('creer').onclick = async () => {
+  const dire = t => { $('etat').hidden = !t; $('etat').textContent = t; };
+  const brut = $('numero').value.trim(), w = brut.replace(/\D/g, '');
+  const c = { w }, n = $('prenom').value.trim(), k = $('cle').value.trim();
   $('resultat').hidden = true;
-  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(c.k)) {
-    etat.textContent = 'Cette clé semble incomplète. Recopie-la en entier depuis le courriel.'; return;
-  }
+  if (brut[0] !== '+' || !/^[1-9]\d{9,14}$/.test(w)) return dire("Commence le numéro par l'indicatif du pays, par exemple +1.");
   if (n) c.n = n;
-  if (brut) {
-    const s = '+' + brut.replace(/\D/g, '');
-    if (brut[0] !== '+' || s.length < 11) { etat.textContent = "Commence le numéro par l'indicatif du pays, par exemple +1."; return; }
-    c.s = s;
-  }
-  etat.textContent = 'Envoi du test…'; $('tester').disabled = true;
-  try {
-    await courriel(c, '✅ Le site est relié', 'Ses messages arriveront ici. Pense à activer les notifications pour cet expéditeur.');
-    etat.textContent = "Test envoyé. Vérifie qu'il est arrivé, aussi dans les indésirables, avant de partager le lien.";
-    $('lien').value = location.href.split('#')[0] + '#' + coder(c);
-    $('etatLien').textContent = ''; $('resultat').hidden = false;
-  } catch (e) {
-    etat.textContent = e.refus ? `Envoi refusé par Web3Forms : ${e.message}` : 'Web3Forms ne répond pas. Vérifie ta connexion et réessaie.';
-  }
-  $('tester').disabled = false;
+  if (k) {
+    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(k)) return dire('Cette clé semble incomplète. Recopie-la en entier depuis le courriel.');
+    c.k = k; dire('Envoi du test…'); $('creer').disabled = true;
+    try {
+      await courriel(c, '✅ Le site est relié', 'Une copie de ses messages arrivera ici.');
+      dire("Courriel de test envoyé. Vérifie qu'il est arrivé, aussi dans les indésirables.");
+    } catch (e) {
+      $('creer').disabled = false;
+      return dire(e.refus ? `Envoi refusé par Web3Forms : ${e.message}` : 'Web3Forms ne répond pas. Vérifie ta connexion et réessaie.');
+    }
+    $('creer').disabled = false;
+  } else dire('');
+  $('lien').value = location.href.split('#')[0] + '#' + coder(c);
+  $('etatLien').textContent = ''; $('resultat').hidden = false;
 };
 $('partager').onclick = async () => {
   const url = $('lien').value;
