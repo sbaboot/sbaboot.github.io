@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#dfe9ec">
+<title>Ses besoins</title>
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="recu.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Ses besoins">
+</head>
+<body>
+
+<main style="padding-bottom:40px">
+  <div class="note" style="min-height:0">
+    <h1 id="titre">Ses besoins</h1>
+    <p id="resume"></p>
+  </div>
+
+  <section class="etape" id="installer" hidden>
+    <h2>Ajoute cette page à ton écran d'accueil</h2>
+    <p>Sur iPhone, les notifications marchent seulement depuis l'icône.</p>
+    <ol>
+      <li>Dans Safari, touche <b>Partager</b>.</li>
+      <li>Choisis <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</li>
+      <li>Ouvre <b>Ses besoins</b> depuis la nouvelle icône.</li>
+    </ol>
+  </section>
+
+  <section class="etape" id="activer" hidden>
+    <h2>Reçois ses messages ici</h2>
+    <button class="plein" id="oui" type="button">Activer les notifications</button>
+    <p class="etat" id="etat" role="status"></p>
+  </section>
+
+  <div id="liste"></div>
+
+  <details id="reglages" hidden>
+    <summary>Son lien</summary>
+    <section class="etape" style="margin-top:8px">
+      <p class="alerte" id="change" hidden>Ton téléphone a changé d'adresse de notification. Envoie-lui ce nouveau lien.</p>
+      <p>Garde-le entre vous : il permet de t'écrire. Elle l'ouvre sur son Android et sur son Mac.</p>
+      <label for="prenom">Son prénom (facultatif)</label>
+      <input id="prenom" maxlength="40" autocomplete="off">
+      <label for="numero">Ton WhatsApp, en secours si l'envoi échoue (facultatif)</label>
+      <input id="numero" type="tel" autocomplete="off" placeholder="+1 514 555 0123">
+      <button class="plein" id="partager" type="button">Partager son lien</button>
+      <button class="plein clair" id="test" type="button" style="margin-top:8px">M'envoyer un test</button>
+      <p class="etat" id="etatLien" role="status"></p>
+    </section>
+  </details>
+</main>
+
+<script src="commun.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let abo = null;
+const noter = {};
+const el = (type, texte, classe) => { const e = document.createElement(type); if (texte) e.textContent = texte; if (classe) e.className = classe; return e; };
+
+async function liste() {
+  const tous = (await lister()).sort((a, b) => (a.etat === 'fait') - (b.etat === 'fait') || b.d - a.d);
+  for (const vieux of tous.filter(b => b.etat === 'fait').slice(20)) await oublier(vieux.i);
+  const ouverts = tous.filter(b => b.etat !== 'fait').length;
+  $('resume').textContent = !abo && !tous.length ? '' : ouverts ? `${ouverts} en attente` : "Rien en attente.";
+  if (ouverts) navigator.setAppBadge?.(ouverts).catch(() => {}); else navigator.clearAppBadge?.().catch(() => {});
+  $('liste').replaceChildren(...tous.slice(0, ouverts + 20).map(b => {
+    const c = el('article', '', 'carte' + (b.etat === 'fait' ? ' fait' : ''));
+    const t = el('time', (b.etat === 'fait' ? '✅ Fait · ' : b.etat === 'vu' ? "👀 Tu t'en occupes · " : b.q === 0 ? '🔴 Maintenant · ' : '') +
+      new Date(b.d).toLocaleString('fr-CA', { weekday: 'long', hour: 'numeric', minute: '2-digit' }));
+    t.dateTime = new Date(b.d).toISOString();
+    c.append(t, el('p', b.m, 'mot'));
+    if (precisions(b)) { const p = el('p', precisions(b)); p.style.whiteSpace = 'pre-line'; c.append(p); }
+    if (b.etat !== 'fait') {
+      const g = el('div', '', 'gestes');
+      if (!b.etat) { const v = el('button', "Je m'en occupe", 'plein clair'); v.onclick = () => repondre(b, 'vu'); g.append(v); }
+      const f = el('button', "C'est fait", 'plein'); f.onclick = () => repondre(b, 'fait'); g.append(f);
+      c.append(g);
+    }
+    if (noter[b.i]) c.append(el('p', noter[b.i], 'etat'));
+    return c;
+  }));
+}
+async function repondre(b, etat) {
+  b.etat = etat; await garder(b);
+  noter[b.i] = b.r ? 'Réponse en cours…' : "Noté ici. Elle n'a pas activé les réponses."; await liste();
+  if (!b.r) return;
+  try { await envoyer(b.r, { t: 'reponse', i: b.i, e: etat, m: b.m.slice(0, 120) }); noter[b.i] = 'Elle est prévenue.'; }
+  catch { noter[b.i] = "Noté ici, mais elle n'a pas pu être prévenue."; }
+  await liste();
+}
+
+function lien() {
+  const brut = $('numero').value.trim(), w = brut.replace(/\D/g, '');
+  if (brut && (brut[0] !== '+' || !/^[1-9]\d{9,14}$/.test(w))) { $('etatLien').textContent = "Commence le numéro par l'indicatif du pays, par exemple +1."; return null; }
+  const c = { s: abo }, n = $('prenom').value.trim();
+  if (n) c.n = n; if (w) c.w = w;
+  return new URL('./', location.href).href + '#' + coder(c);
+}
+const memoriser = () => { localStorage.recu = JSON.stringify({ e: abo.e, n: $('prenom').value, w: $('numero').value }); $('change').hidden = true; };
+$('partager').onclick = async () => {
+  const url = lien(); if (!url) return;
+  if (navigator.share) { try { await navigator.share({ url }); memoriser(); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); memoriser(); $('etatLien').textContent = 'Lien copié.'; }
+  catch { $('etatLien').textContent = "Le lien n'a pas pu être copié. Réessaie."; }
+};
+$('test').onclick = async () => {
+  $('test').disabled = true; $('etatLien').textContent = 'Envoi… ça peut prendre une minute la première fois.';
+  try { await envoyer(abo, { i: crypto.randomUUID(), m: 'que ce test fonctionne.', q: -1, a: -1, n: $('prenom').value.trim() }); $('etatLien').textContent = 'Test envoyé. La notification devrait arriver.'; }
+  catch { $('etatLien').textContent = "Le test n'est pas parti. Vérifie ta connexion et réessaie."; }
+  $('test').disabled = false;
+};
+$('oui').onclick = async () => {
+  try { abo = await sAbonner(); $('reglages').open = true; await etats(); }
+  catch (e) { $('etat').textContent = e.refuse ? 'Les notifications sont bloquées. Autorise « Ses besoins » dans Réglages > Notifications.' : "Ça n'a pas marché. Réessaie dans un instant."; }
+};
+async function etats() {
+  $('installer').hidden = pousseePossible();
+  $('activer').hidden = !pousseePossible() || !!abo;
+  $('reglages').hidden = !abo;
+  if (abo) {
+    const r = JSON.parse(localStorage.recu || 'null');
+    $('change').hidden = !r || r.e === abo.e;
+    if (!$('change').hidden) $('reglages').open = true;
+  }
+  await liste();
+}
+(async () => {
+  try { const r = JSON.parse(localStorage.recu || '{}'); $('prenom').value = r.n || ''; $('numero').value = r.w || ''; } catch {}
+  if (pousseePossible()) {
+    await navigator.serviceWorker.register('sw.js');
+    navigator.serviceWorker.onmessage = liste;
+    abo = await abonnementActuel();
+    reveiller();
+  }
+  await etats();
+})();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { liste(); reveiller(); } });
+</script>
+</body>
+</html>

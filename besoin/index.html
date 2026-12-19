@@ -5,57 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#dfe9ec">
-<meta name="apple-mobile-web-app-title" content="J'ai besoin">
 <title>J'ai besoin…</title>
 <link rel="icon" href="icone.png">
 <link rel="apple-touch-icon" href="icone.png">
-<style>
-:root{--porte:#dfe9ec;--encre:#1b2a3a;--doux:#506271;--note:#ffd95a;--tomate:#b8301b;--carte:#fff;--trait:#b9c9cf}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-html{color-scheme:light;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--porte);color:var(--encre);font:17px/1.45 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
-main{max-width:520px;margin:0 auto;padding:calc(26px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
-h1,h2,p{margin:0}
-button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;touch-action:manipulation}
-:focus-visible{outline:3px solid var(--encre);outline-offset:2px}
-
-.note{position:relative;background:var(--note);padding:34px 22px 24px;min-height:168px;border-radius:3px 3px 22px 3px;box-shadow:0 10px 18px -10px #1b2a3a66}
-.note::before{content:"";position:absolute;top:-12px;left:50%;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--tomate);box-shadow:inset -3px -4px 0 #0002,0 3px 4px #0003}
-.note h1{font-size:27px;line-height:1.25;font-weight:700;text-wrap:balance;overflow-wrap:anywhere}
-.note p{margin-top:10px;font-size:18px;overflow-wrap:anywhere;white-space:pre-line}
-
-fieldset{border:0;padding:0;margin:28px 0 0;min-width:0}
-legend{display:block;padding:0;margin-bottom:10px;font-weight:700;font-size:18px}
-.choix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.choix button{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 12px;text-align:left;line-height:1.2;overflow-wrap:anywhere;background:var(--carte);border:2px solid transparent;border-radius:12px}
-.choix button span{font-size:22px}
-.choix button[aria-pressed=true]{border-color:var(--encre);background:var(--note);font-weight:700}
-.choix.une{grid-template-columns:1fr}
-small{font-size:15px;font-weight:400;color:var(--doux)}
-input{width:100%;padding:13px;background:var(--carte);border:2px solid var(--trait);border-radius:12px}
-.note label{display:block;font-size:27px;line-height:1.25;font-weight:700}
-.note textarea{display:block;width:100%;margin-top:8px;padding:8px 0;min-height:130px;border:0;border-bottom:2px solid var(--encre);border-radius:0;background:none;font-size:20px;resize:none;field-sizing:content}
-.note textarea:focus{outline:0;border-bottom-width:4px}
-.note textarea::placeholder{color:#5f4f12;opacity:1}
-
-.barre{position:fixed;inset:auto 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--porte);border-top:1px solid var(--trait)}
-.plein{display:block;width:100%;max-width:488px;margin:0 auto;min-height:56px;padding:13px 16px;border:0;border-radius:14px;background:var(--encre);color:#fff;font-weight:700;font-size:18px;text-align:center;text-decoration:none}
-.plein:disabled{background:#a9b9c0;color:var(--encre);cursor:default}
-.clair{background:var(--carte);color:var(--encre);border:2px solid var(--encre);margin-bottom:8px}
-
-.etape{margin-top:20px;padding:20px 18px;background:var(--carte);border-radius:14px}
-.etape h2{font-size:19px;margin-bottom:8px}
-.etape p,.etape ol{margin:0 0 12px}
-.etape ol{padding-left:22px}
-.etape li{margin-bottom:6px}
-.etape label{display:block;font-weight:600;margin:14px 0 6px}
-.etape .plein{margin-top:16px}
-.petit{font-size:15px;color:var(--doux)}
-.etat{margin:12px 0 0!important;font-weight:600}
-a{color:inherit}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -63,10 +16,10 @@ a{color:inherit}
   <div class="note">
     <div id="ecrire">
       <label for="detail">J'ai besoin…</label>
-      <textarea id="detail" maxlength="1500" rows="4" placeholder="Écris ce que tu veux, comme ça te vient."></textarea>
+      <textarea id="detail" maxlength="1000" rows="4" placeholder="Écris ce que tu veux, comme ça te vient."></textarea>
     </div>
     <div id="envoi" role="status" hidden>
-      <h1>Appuie sur Envoyer dans WhatsApp.</h1>
+      <h1 id="titre"></h1>
       <p id="suite"></p>
     </div>
   </div>
@@ -74,10 +27,15 @@ a{color:inherit}
   <div id="formulaire">
     <fieldset><legend>C'est pour… <small>(facultatif)</small></legend><div class="choix" id="quand"></div></fieldset>
     <fieldset><legend>Et toi, j'aimerais… <small>(facultatif)</small></legend><div class="choix une" id="attente"></div></fieldset>
+    <div id="reponses" hidden style="margin-top:28px">
+      <button class="plein clair" id="prevenir" type="button">🔔 Me prévenir quand il s'en occupe</button>
+      <p class="petit" id="etatReponses" role="status"></p>
+    </div>
   </div>
 
   <div class="barre">
-    <a class="plein clair" id="rouvrir" target="_blank" rel="noopener" hidden>Rouvrir WhatsApp</a>
+    <p class="alerte" id="alerte" role="alert" hidden></p>
+    <a class="plein clair" id="whatsapp" target="_blank" rel="noopener" hidden>Envoyer par WhatsApp</a>
     <button class="plein" id="envoyer" type="button"></button>
   </div>
 </main>
@@ -85,181 +43,92 @@ a{color:inherit}
 <main id="incomplet" hidden>
   <div class="note">
     <h1>Il manque un bout du lien.</h1>
-    <p>Ouvre le lien complet que tu as reçu, il contient l'adresse où envoyer ton message.</p>
+    <p>Ouvre le lien complet que tu as reçu : il indique où envoyer ton message.</p>
   </div>
-  <p class="petit" style="margin-top:24px">C'est toi qui installes le site ? <a href="#reglages">Ouvrir les réglages</a></p>
+  <p class="petit" style="margin-top:24px">C'est toi qui reçois les messages ? <a href="recu.html">Ouvre ta page</a></p>
 </main>
 
-<main id="reglages" hidden>
-  <div class="note">
-    <h1>Réglages</h1>
-    <p>Indique ton WhatsApp, puis envoie-lui son lien personnel.</p>
-  </div>
-
-  <section class="etape">
-    <h2>1. Ton WhatsApp</h2>
-    <label for="numero">Ton numéro, avec l'indicatif du pays</label>
-    <input id="numero" type="tel" autocomplete="off" placeholder="+1 514 555 0123">
-    <label for="prenom">Son prénom (facultatif)</label>
-    <input id="prenom" maxlength="40" autocomplete="off">
-  </section>
-
-  <section class="etape">
-    <h2>2. Copie par courriel (facultatif)</h2>
-    <p>Elle part toute seule, même si le message WhatsApp n'est pas envoyé. Sur <a href="https://web3forms.com/" target="_blank" rel="noopener">web3forms.com</a>, entre ton courriel pour recevoir une clé gratuite.</p>
-    <label for="cle">Clé reçue par courriel</label>
-    <input id="cle" autocomplete="off" autocapitalize="off" spellcheck="false">
-  </section>
-
-  <div class="etape">
-    <button class="plein" id="creer" type="button" style="margin-top:0">Créer son lien</button>
-    <p class="etat" id="etat" role="status" hidden></p>
-  </div>
-
-  <section class="etape" id="resultat" hidden>
-    <h2>3. Envoie-lui son lien</h2>
-    <p>Garde-le entre vous : il permet de t'écrire. Elle l'ouvre, puis l'ajoute à son écran d'accueil.</p>
-    <label for="lien">Lien personnel</label>
-    <input id="lien" readonly>
-    <button class="plein" id="partager" type="button">Partager le lien</button>
-    <p class="etat" id="etatLien" role="status"></p>
-  </section>
-</main>
-
+<script src="commun.js"></script>
 <script>
-// ---- Les choix : modifie les textes ici. [icône, bouton, suite de la phrase]
-const CHOIX = {
-  quand: [
-    ['🔴', 'Maintenant', 'tout de suite'],
-    ['☀️', "Aujourd'hui", "aujourd'hui"],
-    ['📅', 'Cette semaine', 'cette semaine'],
-    ['🐢', 'Pas pressé', 'quand tu pourras'],
-  ],
-  attente: [
-    ['💪', "Que tu t'en occupes", "que tu t'en occupes"],
-    ['🤝', "Qu'on le fasse ensemble", "qu'on le fasse ensemble"],
-    ['👂', "Que tu m'écoutes, sans chercher de solution", "que tu m'écoutes, sans chercher de solution"],
-    ['💡', 'Que tu me donnes ton avis', 'que tu me donnes ton avis'],
-  ],
-};
-
+if (location.hash === '#reglages') location.replace('recu.html');
 const $ = id => document.getElementById(id);
-const choisi = {};
-let envoye = false, copie = '', config = null;
+const choisi = { quand: -1, attente: -1 };
+let etape = 'ecrire', config = null, message = null, reponse = null;
 
-// ---- Configuration : dans le lien, après le #. Jamais dans le code du site.
-// w = numéro WhatsApp, n = son prénom, k = clé Web3Forms (copie par courriel)
-const coder = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))))
-  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const decoder = s => {
-  const c = JSON.parse(new TextDecoder().decode(
-    Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0))));
-  if (!/^\d{10,15}$/.test(c.w)) throw new Error('lien incomplet');
-  return c;
-};
+// Le lien contient { s: abonnement du téléphone, w: WhatsApp de secours, n: prénom }, jamais le code du site.
 function lireConfig() {
   const h = location.hash.slice(1);
-  try { const c = decoder(h); try { localStorage.besoin = h; } catch {} return c; } catch {}
-  try { return decoder(localStorage.besoin); } catch {}
+  const lire = x => { const c = decoder(x); if (!c.s?.e) throw 0; return c; };
+  try { const c = lire(h); try { localStorage.besoin = h; } catch {} return c; } catch {}
+  try { return lire(localStorage.besoin); } catch {}
   return null;
 }
-
-async function courriel(c, sujet, texte) {
-  const r = await fetch('https://api.web3forms.com/submit', {
-    method: 'POST', keepalive: true, // part même si WhatsApp passe devant
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ access_key: c.k, subject: sujet, from_name: c.n || "J'ai besoin", message: texte }),
-    signal: AbortSignal.timeout(20000),
-  });
-  const j = await r.json();
-  if (!j.success) throw Object.assign(new Error(j.message || j.body?.message || 'erreur'), { refus: true });
-}
-
-// ---- Page principale
 const detail = () => $('detail').value.trim();
-const corps = () => ["J'ai besoin…\n" + detail(), [choisi.quand && `⏰ C'est pour : ${choisi.quand[2]}.`,
-  choisi.attente && `👉 J'aimerais ${choisi.attente[2]}.`].filter(Boolean).join('\n')].filter(Boolean).join('\n\n');
-const sujet = () => `${choisi.quand === CHOIX.quand[0] ? '🔴 MAINTENANT : ' : "J'ai besoin : "}${detail().replace(/\s+/g, ' ').slice(0, 80)}`;
-
-const lienWhatsapp = () => `https://wa.me/${config.w}?text=${encodeURIComponent((choisi.quand === CHOIX.quand[0] ? '🔴 ' : '') + corps())}`;
 
 function afficher() {
-  const pret = !!detail();
-  $('ecrire').hidden = envoye; $('envoi').hidden = !envoye;
-  $('suite').textContent = `${corps()}${copie && '\n\n' + copie}`;
-  $('formulaire').hidden = envoye;
-  $('rouvrir').hidden = !envoye;
-  if (envoye) $('rouvrir').href = lienWhatsapp();
-  $('envoyer').disabled = !envoye && !pret;
-  $('envoyer').textContent = envoye ? 'Écrire un autre mot' : pret ? 'Envoyer par WhatsApp' : 'Écris ton besoin';
-  document.querySelectorAll('[data-g]').forEach(b =>
-    b.setAttribute('aria-pressed', choisi[b.dataset.g] === CHOIX[b.dataset.g][b.dataset.i]));
+  const ecrire = etape !== 'envoye';
+  $('ecrire').hidden = $('formulaire').hidden = !ecrire; $('envoi').hidden = ecrire;
+  if (!ecrire) { $('titre').textContent = "C'est envoyé."; $('suite').textContent = [message.m, precisions(message)].filter(Boolean).join('\n\n'); }
+  $('detail').readOnly = etape === 'envoi';
+  $('envoyer').disabled = etape === 'envoi' || (ecrire && !detail());
+  $('envoyer').textContent = !ecrire ? 'Écrire un autre mot' : etape === 'envoi' ? 'Envoi… garde la page ouverte' : detail() ? 'Envoyer' : 'Écris ton besoin';
+  document.querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', choisi[b.dataset.g] === +b.dataset.i));
 }
 for (const g in CHOIX) CHOIX[g].forEach(([icone, texte], i) => {
   const b = document.createElement('button');
   b.type = 'button'; b.dataset.g = g; b.dataset.i = i;
   const s = document.createElement('span'); s.textContent = icone; s.setAttribute('aria-hidden', 'true');
   b.append(s, texte);
-  b.onclick = () => { choisi[g] = choisi[g] === CHOIX[g][i] ? null : CHOIX[g][i]; afficher(); };
+  b.onclick = () => { if (etape === 'envoi') return; choisi[g] = choisi[g] === i ? -1 : i; message = null; afficher(); };
   $(g).append(b);
 });
-$('detail').oninput = afficher;
+$('detail').oninput = () => { message = null; afficher(); };
 
-let numeroEnvoi = 0;
-$('envoyer').onclick = () => {
-  const envoi = ++numeroEnvoi;
-  copie = '';
-  if (envoye) {
-    envoye = false; $('detail').value = '';
-    for (const g in choisi) choisi[g] = null;
+$('envoyer').onclick = async () => {
+  $('alerte').hidden = $('whatsapp').hidden = true;
+  if (etape === 'envoye') {
+    etape = 'ecrire'; message = null; $('detail').value = ''; choisi.quand = choisi.attente = -1;
     afficher(); scrollTo(0, 0); return;
   }
-  if (config.k) {
-    const noter = t => { if (envoi === numeroEnvoi) { copie = t; afficher(); } };
-    courriel(config, sujet(), corps()).then(
-      () => noter('Copie envoyée par courriel.'), () => noter("La copie par courriel n'a pas été confirmée."));
-  }
-  window.open(lienWhatsapp(), '_blank', 'noopener');
-  envoye = true; afficher(); scrollTo(0, 0);
-};
-
-// ---- Réglages
-$('creer').onclick = async () => {
-  const dire = t => { $('etat').hidden = !t; $('etat').textContent = t; };
-  const brut = $('numero').value.trim(), w = brut.replace(/\D/g, '');
-  const c = { w }, n = $('prenom').value.trim(), k = $('cle').value.trim();
-  $('resultat').hidden = true;
-  if (brut[0] !== '+' || !/^[1-9]\d{9,14}$/.test(w)) return dire("Commence le numéro par l'indicatif du pays, par exemple +1.");
-  if (n) c.n = n;
-  if (k) {
-    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(k)) return dire('Cette clé semble incomplète. Recopie-la en entier depuis le courriel.');
-    c.k = k; dire('Envoi du test…'); $('creer').disabled = true;
-    try {
-      await courriel(c, '✅ Le site est relié', 'Une copie de ses messages arrivera ici.');
-      dire("Courriel de test envoyé. Vérifie qu'il est arrivé, aussi dans les indésirables.");
-    } catch (e) {
-      $('creer').disabled = false;
-      return dire(e.refus ? `Envoi refusé par Web3Forms : ${e.message}` : 'Web3Forms ne répond pas. Vérifie ta connexion et réessaie.');
+  // Même id si elle réessaie le même mot : pas de doublon.
+  message ??= { i: crypto.randomUUID(), m: detail(), q: choisi.quand, a: choisi.attente, n: config.n };
+  if (reponse) message.r = reponse;
+  etape = 'envoi'; afficher();
+  try { await envoyer(config.s, message); etape = 'envoye'; scrollTo(0, 0); }
+  catch (e) {
+    etape = 'ecrire';
+    $('alerte').textContent = e.perdu ? "Le message n'est pas parti : ce lien ne marche plus. Il doit t'en envoyer un nouveau."
+      : e.message === 'refus' ? "Le message n'est pas parti : l'envoi a été refusé."
+      : "Le message n'est peut-être pas parti. Vérifie ta connexion et réessaie.";
+    $('alerte').hidden = false;
+    if (config.w) {
+      $('whatsapp').href = `https://wa.me/${config.w}?text=${encodeURIComponent("J'ai besoin…\n" + [message.m, precisions(message)].filter(Boolean).join('\n\n'))}`;
+      $('whatsapp').hidden = false;
     }
-    $('creer').disabled = false;
-  } else dire('');
-  $('lien').value = location.href.split('#')[0] + '#' + coder(c);
-  $('etatLien').textContent = ''; $('resultat').hidden = false;
-};
-$('partager').onclick = async () => {
-  const url = $('lien').value;
-  if (navigator.share) { try { await navigator.share({ url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(url); $('etatLien').textContent = 'Lien copié.'; }
-  catch { $('lien').select(); $('etatLien').textContent = 'Copie le lien sélectionné ci-dessus.'; }
+  }
+  afficher();
 };
 
-function router() {
-  const r = location.hash === '#reglages';
-  config = r ? null : lireConfig();
-  $('reglages').hidden = !r; $('page').hidden = r || !config; $('incomplet').hidden = r || !!config;
-  afficher(); scrollTo(0, 0);
+$('prevenir').onclick = async () => {
+  try { reponse = await sAbonner(); $('prevenir').hidden = true; $('etatReponses').textContent = 'Tu seras prévenue ici quand il répond.'; }
+  catch (e) { $('etatReponses').textContent = e.refuse ? 'Les notifications sont bloquées. Autorise-les pour ce site dans ton navigateur.' : "Ça n'a pas marché. Réessaie dans un instant."; }
+};
+
+async function demarrer() {
+  config = lireConfig();
+  $('page').hidden = !config; $('incomplet').hidden = !!config;
+  afficher();
+  if (!config) return;
+  reveiller();
+  if (pousseePossible()) {
+    $('reponses').hidden = false;
+    await navigator.serviceWorker.register('sw.js');
+    reponse = await abonnementActuel();
+    $('prevenir').hidden = !!reponse;
+  }
 }
-onhashchange = router; router();
+onhashchange = demarrer; demarrer();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && config) reveiller(); });
 </script>
 </body>
 </html>
